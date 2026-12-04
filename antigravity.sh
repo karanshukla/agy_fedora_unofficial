@@ -12,5 +12,10 @@ if [[ -f "$FLAGS_FILE" ]]; then
     done < "$FLAGS_FILE"
 fi
 
-# Auto-select Wayland or X11 unless overridden in antigravity-flags.conf
-exec "$APP_DIR/antigravity" --ozone-platform-hint=auto "${EXTRA_FLAGS[@]}" "$@"
+# Auto-select Wayland or X11 unless running headless or overridden in antigravity-flags.conf
+DEFAULT_FLAGS=()
+if [[ "${ELECTRON_OZONE_PLATFORM_HINT:-}" != "headless" ]]; then
+    DEFAULT_FLAGS+=(--ozone-platform-hint=auto)
+fi
+
+exec "$APP_DIR/antigravity" "${DEFAULT_FLAGS[@]}" "${EXTRA_FLAGS[@]}" "$@"

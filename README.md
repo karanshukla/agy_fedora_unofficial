@@ -15,6 +15,13 @@ Alternatively, download the COPR-signed `.x86_64.rpm` directly from [GitHub Rele
 
 To pass extra Electron/Chromium flags (in addition to the default `--ozone-platform-hint=auto`), add one flag per line to `~/.config/antigravity-flags.conf`.
 
+### Fedora/Linux fixes included in the RPM
+
+During `%build`, `patch-asar.py` applies targeted Linux integration fixes to `resources/app.asar`:
+
+- **Notification & microphone system preferences:** detects the active desktop environment (`XDG_CURRENT_DESKTOP` / `DESKTOP_SESSION`) and verifies binaries on `PATH` before launching settings (e.g., KDE `systemsettings kcm_notifications` / `kcm_pulseaudio`, GNOME `gnome-control-center`, XFCE, COSMIC, etc.).
+- **Package-managed updates:** disables upstream's AppImage-only background auto-updater on RPM installs and shows a `dnf` / Discover / GNOME Software update prompt on manual "Check for Updates".
+
 ## How it updates
 
 `.github/workflows/copr.yml` runs every 6 hours:
