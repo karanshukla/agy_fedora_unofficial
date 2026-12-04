@@ -25,7 +25,7 @@ jobs:
           srpm=$(./make-srpm.sh out | tail -1)
           rpm -qp --qf '%{NVR}\n' "$srpm"
           files=$(rpm -qpl "$srpm")
-          for want in Antigravity.tar.gz antigravity.spec antigravity.desktop antigravity.sh; do
+          for want in Antigravity.tar.gz antigravity.spec antigravity.desktop antigravity.sh patch-asar.py; do
             grep -qx "$want" <<<"$files"
           done
 
@@ -65,3 +65,11 @@ jobs:
         with:
           persist-credentials: false
       - run: bash .github/tests/guard.sh
+
+  patch-asar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s .github/tests -p 'test_*.py' -v

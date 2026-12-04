@@ -16,6 +16,7 @@ mkdir -p "$TOPDIR"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
 cp -f "$TARBALL" "$TOPDIR/SOURCES/Antigravity.tar.gz"
 cp -f "$SCRIPT_DIR/antigravity.desktop" "$TOPDIR/SOURCES/"
 cp -f "$SCRIPT_DIR/antigravity.sh" "$TOPDIR/SOURCES/"
+cp -f "$SCRIPT_DIR/patch-asar.py" "$TOPDIR/SOURCES/"
 cp -f "$SCRIPT_DIR/antigravity.spec" "$TOPDIR/SPECS/"
 
 echo "==> Building SRPM and RPM in $TOPDIR ..."

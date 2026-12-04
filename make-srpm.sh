@@ -53,7 +53,7 @@ if [[ -n "$EXPECTED_VER" && "$VER" != "$EXPECTED_VER" ]]; then
     exit 2
 fi
 
-cp -f "$HERE/antigravity.desktop" "$HERE/antigravity.sh" "$HERE/antigravity.spec" "$WORK/in/"
+cp -f "$HERE/antigravity.desktop" "$HERE/antigravity.sh" "$HERE/antigravity.spec" "$HERE/patch-asar.py" "$WORK/in/"
 
 python3 -I - "$WORK/in/antigravity.spec" "$VER" "$REL" <<'EOF'
 import re, sys

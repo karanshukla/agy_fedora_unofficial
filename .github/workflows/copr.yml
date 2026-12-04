@@ -20,6 +20,7 @@ on:
       - "antigravity.spec"
       - "antigravity.desktop"
       - "antigravity.sh"
+      - "patch-asar.py"
       - "RELEASE"
       - "latest-version.sh"
       - "make-srpm.sh"

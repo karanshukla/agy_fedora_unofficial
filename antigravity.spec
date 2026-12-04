@@ -12,7 +12,7 @@
 
 Name:           antigravity
 Version:        2.35.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Antigravity - Agentic Desktop Application
 License:        LicenseRef-Proprietary
 URL:            https://antigravity.google
@@ -22,6 +22,7 @@ ExclusiveArch:  x86_64
 Source0:        Antigravity.tar.gz
 Source1:        antigravity.desktop
 Source2:        antigravity.sh
+Source3:        patch-asar.py
 
 BuildRequires:  desktop-file-utils
 BuildRequires:  python3
@@ -30,6 +31,7 @@ Requires:       hicolor-icon-theme
 Requires:       libXScrnSaver
 Requires:       libXtst
 Requires:       libnotify
+Requires:       openssh-clients
 Requires:       xdg-utils
 
 %description
@@ -40,6 +42,9 @@ This is an unofficial Fedora RPM wrapper around the upstream Linux x64 archive.
 %setup -q -n Antigravity-x64
 
 %build
+# Patch Linux/Fedora desktop integration bugs inside resources/app.asar
+python3 %{SOURCE3} resources/app.asar
+
 # Extract the 512x512 application icon directly from resources/app.asar
 python3 - <<'EOF'
 import json, struct
@@ -83,5 +88,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/512x512/apps/%{name}.png
 
 %changelog
+* Fri Dec 04 2026 Karan Shukla <karzshukla@gmail.com> - 2.35.1-2
+- Patch app.asar for Linux notification/microphone system preferences (KDE, GNOME, XFCE, etc.)
+- Disable broken AppImage-only auto-updater on RPM installs and direct manual checks to dnf
+- Add openssh-clients dependency for SSH remote sessions
+
 * Wed Nov 25 2026 Karan Shukla <karzshukla@gmail.com> - 2.35.1-1
 - Initial unofficial Fedora RPM package for Antigravity 2.35.1
