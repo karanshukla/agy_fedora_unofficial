@@ -1,6 +1,6 @@
 # Google Antigravity 2.0 Agentic Platform - Now on Fedora Linux
 
-Unofficial Fedora RPM packaging and COPR automation for the **Antigravity** Electron desktop application (`x86_64`, not the IDE). Comes from the Tarball for Linux available here: https://antigravity.google/download#antigravity-2 . Generally up to date with Google's official links.
+Unofficial Fedora RPM packaging and COPR automation for the **Antigravity** Electron desktop application (`x86_64` and `aarch64`, not the IDE). Comes from the Linux tarballs available here: https://antigravity.google/download#antigravity-2 . Generally up to date with Google's official links.
 
 COPR repo: <https://copr.fedorainfracloud.org/coprs/karanshukla/agy_fedora_unofficial/>
 
@@ -11,7 +11,7 @@ sudo dnf copr enable karanshukla/agy_fedora_unofficial
 sudo dnf install antigravity
 ```
 
-Alternatively, download the COPR-signed `.x86_64.rpm` directly from [GitHub Releases](https://github.com/karanshukla/agy_fedora_unofficial/releases) and install it with `sudo dnf install ./antigravity-*.x86_64.rpm`.
+Alternatively, download the COPR-signed `.x86_64.rpm` or `.aarch64.rpm` directly from [GitHub Releases](https://github.com/karanshukla/agy_fedora_unofficial/releases) and install it with `sudo dnf install ./antigravity-*.$(uname -m).rpm`.
 
 To pass extra Electron/Chromium flags (in addition to the default `--ozone-platform-hint=auto`), add one flag per line to `~/.config/antigravity-flags.conf`.
 
@@ -26,23 +26,26 @@ During `%build`, `patch-asar.py` applies targeted Linux integration fixes to `re
 
 `.github/workflows/copr.yml` runs every 6 hours:
 
-1. `latest-version.sh` queries upstream's Linux x64 update manifest (`latest-x64-linux.yml`) for the latest version and GCS artifact URL.
-2. If COPR (`karanshukla/agy_fedora_unofficial`) has no build for `<version>-<RELEASE>` yet, `make-srpm.sh` downloads `Antigravity.tar.gz`, verifies the version embedded in `resources/app.asar` matches, updates `antigravity.spec`, and builds the `.src.rpm`.
-3. `copr-cli` submits the SRPM to COPR for all enabled chroots (`fedora-44-x86_64`, `fedora-45-x86_64`).
+1. `latest-version.sh` queries upstream's Linux x64 update manifest (`latest-x64-linux.yml`) for the latest version and GCS artifact URL. Upstream has no arm64 manifest; the arm64 tarball sits in the same release folder under `linux-arm/`.
+2. If COPR (`karanshukla/agy_fedora_unofficial`) has no build for `<version>-<RELEASE>` yet, `make-srpm.sh` downloads both tarballs, verifies the version embedded in each `resources/app.asar` matches the manifest, updates `antigravity.spec`, and builds one `.src.rpm` carrying both. The spec unpacks the tarball for the build arch.
+3. `copr-cli` submits the SRPM to COPR for all enabled chroots (`fedora-44-x86_64`, `fedora-45-x86_64`, `fedora-44-aarch64`, `fedora-45-aarch64`).
 
 ## Local builds
 
-Build an SRPM (for COPR upload) from a local tarball:
+Both scripts fetch the latest x64 and arm64 tarballs from upstream when given none, or take both as local paths or URLs.
+
+Build an SRPM (for COPR upload):
 
 ```bash
-./make-srpm.sh out ~/Downloads/Antigravity.tar.gz
+./make-srpm.sh out
+./make-srpm.sh out ~/Downloads/Antigravity-x64.tar.gz ~/Downloads/Antigravity-arm64.tar.gz
 ```
 
-Or build both the SRPM and installable `.x86_64.rpm` locally:
+Or build both the SRPM and an installable RPM for this machine's arch:
 
 ```bash
-./build.sh ~/Downloads/Antigravity.tar.gz
-sudo dnf install ./rpmbuild/RPMS/x86_64/antigravity-*.x86_64.rpm
+./build.sh
+sudo dnf install ./rpmbuild/RPMS/$(uname -m)/antigravity-*.rpm
 ```
 
 ## Maintenance

@@ -16,13 +16,14 @@ Release:        2%{?dist}
 Summary:        Antigravity - Agentic Desktop Application
 License:        LicenseRef-Proprietary
 URL:            https://antigravity.google
-ExclusiveArch:  x86_64
+ExclusiveArch:  x86_64 aarch64
 
-# For COPR SCM builds with a public release URL, replace Source0 with the direct URL
-Source0:        Antigravity.tar.gz
+# Upstream Linux tarballs; %%prep unpacks the one for the build arch
+Source0:        Antigravity-x64.tar.gz
 Source1:        antigravity.desktop
 Source2:        antigravity.sh
 Source3:        patch-asar.py
+Source4:        Antigravity-arm64.tar.gz
 
 BuildRequires:  desktop-file-utils
 BuildRequires:  python3
@@ -36,10 +37,14 @@ Requires:       xdg-utils
 
 %description
 Antigravity is an agentic desktop application built with Electron.
-This is an unofficial Fedora RPM wrapper around the upstream Linux x64 archive.
+This is an unofficial Fedora RPM wrapper around the upstream Linux x64 and arm64 archives.
 
 %prep
+%ifarch aarch64
+%setup -q -T -b 4 -n Antigravity-arm64
+%else
 %setup -q -n Antigravity-x64
+%endif
 
 %build
 # Patch Linux/Fedora desktop integration bugs inside resources/app.asar
