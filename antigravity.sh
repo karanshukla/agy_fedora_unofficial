@@ -18,4 +18,9 @@ if [[ "${ELECTRON_OZONE_PLATFORM_HINT:-}" != "headless" ]]; then
     DEFAULT_FLAGS+=(--ozone-platform-hint=auto)
 fi
 
-exec "$APP_DIR/antigravity" "${DEFAULT_FLAGS[@]}" "${EXTRA_FLAGS[@]}" "$@"
+# Upstream renamed the Electron binary to antigravity-app in 2.42.0
+for BIN in "$APP_DIR/antigravity-app" "$APP_DIR/antigravity"; do
+    [[ -x "$BIN" ]] && break
+done
+
+exec "$BIN" "${DEFAULT_FLAGS[@]}" "${EXTRA_FLAGS[@]}" "$@"

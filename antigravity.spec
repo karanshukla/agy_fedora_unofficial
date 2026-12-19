@@ -78,6 +78,8 @@ install -Dm0644 antigravity.png \
     %{buildroot}%{_datadir}/icons/hicolor/512x512/apps/%{name}.png
 
 %check
+# The launcher execs one of these; fail the build if upstream renamed the binary again
+test -x %{buildroot}%{_libdir}/%{name}/antigravity-app || test -x %{buildroot}%{_libdir}/%{name}/antigravity
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 
 %files
