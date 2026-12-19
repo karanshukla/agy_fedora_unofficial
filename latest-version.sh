@@ -1,6 +1,7 @@
 #!/bin/bash
-# Print the latest Linux x64 Antigravity version (or VERSION<tab>TARBALL_URL with --url)
-# from the official upstream auto-updater manifest.
+# Print the latest Linux Antigravity version (or VERSION<tab>X64_URL<tab>ARM64_URL with --url)
+# from the official upstream auto-updater manifest. Upstream has no arm64 manifest: the arm64
+# tarball sits beside the x64 one, under linux-arm/ instead of linux-x64/.
 
 set -euo pipefail
 
@@ -23,10 +24,11 @@ m_url = re.search(
 )
 if not m_url:
     sys.exit("could not parse artifact base URL from manifest")
-tar_url = m_url.group(1) + "Antigravity.tar.gz"
+x64_url = m_url.group(1) + "Antigravity.tar.gz"
+arm_url = x64_url.replace("/linux-x64/", "/linux-arm/")
 
 if mode == "--url":
-    print(f"{ver}\t{tar_url}")
+    print(f"{ver}\t{x64_url}\t{arm_url}")
 elif mode == "":
     print(ver)
 else:

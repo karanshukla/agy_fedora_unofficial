@@ -1,19 +1,24 @@
 #!/bin/bash
-# Build a source RPM of Antigravity from either the upstream release or a local Antigravity.tar.gz.
+# Build a source RPM of Antigravity from either the upstream release or local tarballs.
+# The SRPM carries both the x64 and the arm64 tarball; the spec unpacks the one for the build arch.
 #
 # Usage:
-#   ./make-srpm.sh OUTDIR                      # fetch latest Antigravity.tar.gz from upstream
-#   ./make-srpm.sh OUTDIR /path/to/tar.gz      # build from a local Antigravity.tar.gz
-#   ./make-srpm.sh OUTDIR https://.../tar.gz   # build from an explicit tarball URL
+#   ./make-srpm.sh OUTDIR                          # fetch the latest tarballs from upstream
+#   ./make-srpm.sh OUTDIR X64_TARBALL ARM64_TARBALL # each a local path or an https:// URL
 
 set -euo pipefail
 
-OUT=$(realpath -m "${1:?Usage: $0 OUTDIR [TARBALL_OR_URL]}")
-SRC="${2:-}"
+OUT=$(realpath -m "${1:?Usage: $0 OUTDIR [X64_TARBALL ARM64_TARBALL]}")
+X64_SRC="${2:-}"
+ARM_SRC="${3:-}"
 HERE=$(cd "$(dirname "$0")" && pwd)
 REL=$(tr -d '[:space:]' < "$HERE/RELEASE")
 
 [[ $REL =~ ^[0-9]+$ ]] || { echo "bad RELEASE: '$REL'" >&2; exit 1; }
+if [[ -n "$X64_SRC" && -z "$ARM_SRC" ]]; then
+    echo "give both the x64 and the arm64 tarball, or neither" >&2
+    exit 1
+fi
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -21,21 +26,24 @@ trap 'rm -rf "$WORK"' EXIT
 EXPECTED_VER=""
 mkdir -p "$WORK/in"
 
-if [[ -z "$SRC" ]]; then
-    IFS=$'\t' read -r EXPECTED_VER SRC < <("$HERE/latest-version.sh" --url)
-    echo "Upstream Antigravity $EXPECTED_VER: $SRC" >&2
+if [[ -z "$X64_SRC" ]]; then
+    IFS=$'\t' read -r EXPECTED_VER X64_SRC ARM_SRC < <("$HERE/latest-version.sh" --url)
+    echo "Upstream Antigravity $EXPECTED_VER: $X64_SRC $ARM_SRC" >&2
 fi
 
-if [[ "$SRC" =~ ^https:// ]]; then
-    curl -fsSL "$SRC" -o "$WORK/in/Antigravity.tar.gz"
-else
-    [[ -f "$SRC" ]] || { echo "tarball not found: $SRC" >&2; exit 1; }
-    cp -f "$SRC" "$WORK/in/Antigravity.tar.gz"
-fi
+fetch() { # SRC DEST
+    if [[ "$1" =~ ^https:// ]]; then
+        curl -fsSL "$1" -o "$2"
+    else
+        [[ -f "$1" ]] || { echo "tarball not found: $1" >&2; exit 1; }
+        cp -f "$1" "$2"
+    fi
+}
 
-# Extract and verify the version embedded in resources/app.asar -> package.json.
-tar -xzf "$WORK/in/Antigravity.tar.gz" -C "$WORK" Antigravity-x64/resources/app.asar
-VER=$(python3 -I - "$WORK/Antigravity-x64/resources/app.asar" <<'EOF'
+# Print the version in TARBALL's TOPDIR/resources/app.asar -> package.json.
+asar_version() { # TARBALL TOPDIR
+    tar -xzf "$1" -C "$WORK" "$2/resources/app.asar"
+    python3 -I - "$WORK/$2/resources/app.asar" <<'EOF'
 import json, struct, sys
 
 with open(sys.argv[1], "rb") as f:
@@ -46,8 +54,18 @@ with open(sys.argv[1], "rb") as f:
     pkg = json.loads(f.read(info["size"]).decode("utf-8"))
     print(pkg["version"])
 EOF
-)
+}
+
+fetch "$X64_SRC" "$WORK/in/Antigravity-x64.tar.gz"
+fetch "$ARM_SRC" "$WORK/in/Antigravity-arm64.tar.gz"
+
+VER=$(asar_version "$WORK/in/Antigravity-x64.tar.gz" Antigravity-x64)
+ARM_VER=$(asar_version "$WORK/in/Antigravity-arm64.tar.gz" Antigravity-arm64)
 [[ $VER =~ ^[0-9][0-9.]*$ ]] || { echo "unexpected app.asar version: '$VER'" >&2; exit 1; }
+if [[ "$ARM_VER" != "$VER" ]]; then
+    echo "::error::x64 app.asar version ($VER) != arm64 app.asar version ($ARM_VER)" >&2
+    exit 2
+fi
 if [[ -n "$EXPECTED_VER" && "$VER" != "$EXPECTED_VER" ]]; then
     echo "::error::manifest version ($EXPECTED_VER) != app.asar version ($VER)" >&2
     exit 2

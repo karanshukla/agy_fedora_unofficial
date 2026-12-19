@@ -62,7 +62,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          IFS=$'\t' read -r VER URL < <(./latest-version.sh --url)
+          IFS=$'\t' read -r VER X64_URL ARM_URL < <(./latest-version.sh --url)
           REL=$(tr -d '[:space:]' < RELEASE)
           WANT="$VER-$REL"
           TAG="v$WANT"
@@ -71,7 +71,8 @@ jobs:
             echo "ver=$VER"
             echo "want=$WANT"
             echo "tag=$TAG"
-            echo "url=$URL"
+            echo "x64_url=$X64_URL"
+            echo "arm_url=$ARM_URL"
           } >> "$GITHUB_OUTPUT"
           builds=$(curl -fsS "https://copr.fedorainfracloud.org/api_3/build/list?ownername=$OWNER&projectname=$PROJECT&packagename=antigravity&limit=50" \
             || echo '{"items":[]}')
@@ -110,8 +111,9 @@ jobs:
       - name: Source RPM
         if: steps.want.outputs.build == 'yes'
         env:
-          TAR_URL: ${{ steps.want.outputs.url }}
-        run: ./make-srpm.sh out "$TAR_URL"
+          X64_URL: ${{ steps.want.outputs.x64_url }}
+          ARM_URL: ${{ steps.want.outputs.arm_url }}
+        run: ./make-srpm.sh out "$X64_URL" "$ARM_URL"
 
       - name: COPR build
         id: copr
@@ -144,11 +146,14 @@ jobs:
           test -n "$BUILD_ID" || { echo "::error::missing COPR build id for release"; exit 1; }
           mkdir -p release-rpms release-assets
           copr-cli download-build "$BUILD_ID" --dest release-rpms
-          find release-rpms -type f -name 'antigravity-*.x86_64.rpm' -exec cp -t release-assets {} +
+          find release-rpms -type f \( -name 'antigravity-*.x86_64.rpm' -o -name 'antigravity-*.aarch64.rpm' \) -exec cp -t release-assets {} +
           shopt -s nullglob
-          rpms=(release-assets/antigravity-*.x86_64.rpm)
-          test "${#rpms[@]}" -gt 0 || { echo "::error::no x86_64 RPMs downloaded from COPR build $BUILD_ID"; exit 1; }
-          (cd release-assets && sha256sum antigravity-*.x86_64.rpm > SHA256SUMS)
+          for arch in x86_64 aarch64; do
+            arch_rpms=(release-assets/antigravity-*."$arch".rpm)
+            test "${#arch_rpms[@]}" -gt 0 || { echo "::error::no $arch RPMs downloaded from COPR build $BUILD_ID"; exit 1; }
+          done
+          rpms=(release-assets/antigravity-*.rpm)
+          (cd release-assets && sha256sum antigravity-*.rpm > SHA256SUMS)
           notes=$(cat <<EOF
           Unofficial Fedora RPMs for Antigravity \`$VER\` (package release \`$WANT\`).
 
@@ -162,7 +167,7 @@ jobs:
 
           ### Or install a downloaded RPM directly
           \`\`\`bash
-          sudo dnf install ./antigravity-$WANT.fc45.x86_64.rpm
+          sudo dnf install ./antigravity-$WANT.fc45.\$(uname -m).rpm
           \`\`\`
           EOF
           )
